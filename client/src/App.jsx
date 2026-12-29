@@ -59,69 +59,18 @@ const App = () => (
             <Route path="/student/recommendations" element={<Recommendations />} />
             <Route path="/student/profile" element={<Profile />} />
             <Route path="/parent/dashboard" element={<ParentDashboard />} />
-            <Route
-              path="/parent/counsellor-support"
-              element={<CounsellorSupport />}
-            />
+            <Route path="/parent/counsellor-support" element={<CounsellorSupport />} />
             <Route path="/counselling" element={<CounsellingPage />} />
             <Route path="/feedback" element={<Feedback />} />
             <Route path="/counsellor/dashboard" element={<CounsellorDashboard />} />
             <Route path="/counsellor/requests" element={<CounsellorRequests />} />
             <Route path="/admin/dashboard" element={<AdminDashboard />} />
-            <Route
-              path="/admin/users"
-              element={
-                <AdminSection
-                  section="User management"
-                  subtitle="Manage students, parents, counsellors, and admins."
-                />
-              }
-            />
-            <Route
-              path="/admin/courses"
-              element={
-                <AdminSection
-                  section="Course catalogue"
-                  subtitle="Curate and verify the courses shown in the explorer."
-                />
-              }
-            />
-            <Route
-              path="/admin/providers"
-              element={
-                <AdminSection
-                  section="Training providers"
-                  subtitle="Onboard and verify partner institutes."
-                />
-              }
-            />
-            <Route
-              path="/admin/outcomes"
-              element={
-                <AdminSection
-                  section="Career outcomes"
-                  subtitle="Track learner-reported salaries and placements."
-                />
-              }
-            />
-            <Route
-              path="/admin/requests"
-              element={
-                <AdminSection
-                  section="Counselling requests"
-                  subtitle="Assign open requests to verified counsellors."
-                />
-              }
-            />
-            <Route
-              path="/admin/analytics"
-              element={
-                <AdminSection
-                  section="Analytics"
-                  subtitle="Platform-wide engagement and concern trends."
-                />
-              }
-            />
+            <Route path="/admin/users" element={<AdminSection section="User management" subtitle="Manage students, parents, counsellors, and admins." />} />
+            <Route path="/admin/courses" element={<AdminSection section="Course catalogue" subtitle="Curate and verify the courses shown in the explorer." />} />
+            <Route path="/admin/providers" element={<AdminSection section="Training providers" subtitle="Onboard and verify partner institutes." />} />
+            <Route path="/admin/outcomes" element={<AdminSection section="Career outcomes" subtitle="Track learner-reported salaries and placements." />} />
+            <Route path="/admin/requests" element={<AdminSection section="Counselling requests" subtitle="Assign open requests to verified counsellors." />} />
+            <Route path="/admin/analytics" element={<AdminSection section="Analytics" subtitle="Platform-wide engagement and concern trends." />} />
           </Routes>
         </BrowserRouter>
       </ChatContextProvider>

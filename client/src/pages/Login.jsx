@@ -1,22 +1,28 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Eye, EyeOff, Info } from 'lucide-react';
+import { useNavigate, Link } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import PageContainer from '../components/common/PageContainer';
 import Input from '@/components/ui/input';
 import Button from '@/components/ui/button';
 import Card from '@/components/ui/card';
+import { useAuth } from '../context/AuthContext';
 
-/**
- * Login page (UI only — real authentication lands in a later phase).
- * Form does NOT call the backend; submitting shows a clear "not live yet" note.
- */
 export default function Login() {
   const [showPw, setShowPw] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState('');
+  const navigate = useNavigate();
+  const { login } = useAuth();
 
-  const onSubmit = (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
-    setSubmitted(true);
+    const { email, password } = e.target.elements;
+
+    try {
+      await login(email.value, password.value);
+      navigate('/student/dashboard');
+    } catch (err) {
+      setError('Invalid email or password');
+    }
   };
 
   return (
@@ -29,6 +35,12 @@ export default function Login() {
           </p>
         </div>
 
+        {error && (
+          <div className="mb-4 rounded border border-red-200 bg-red-50 p-2 text-sm text-red-600">
+            {error}
+          </div>
+        )}
+
         <form onSubmit={onSubmit} className="space-y-4">
           <div>
             <Input
@@ -37,6 +49,7 @@ export default function Login() {
               label="Email address"
               placeholder="you@example.com"
               autoComplete="email"
+              required
             />
           </div>
           <div>
@@ -48,6 +61,7 @@ export default function Login() {
                 placeholder="••••••••"
                 autoComplete="current-password"
                 className="pr-11"
+                required
               />
               <button
                 type="button"
@@ -59,33 +73,8 @@ export default function Login() {
               </button>
             </div>
           </div>
-          <div className="flex items-center justify-between text-sm">
-            <label className="flex items-center gap-2 text-text-secondary">
-              <input
-                type="checkbox"
-                className="h-4 w-4 rounded border-border text-primary-blue focus:ring-primary-blue/30"
-              />
-              Remember me
-            </label>
-            <a href="#" className="font-medium text-primary-blue hover:underline">
-              Forgot password?
-            </a>
-          </div>
           <Button type="submit" className="w-full">Log in</Button>
         </form>
-
-        {submitted && (
-          <div
-            role="status"
-            className="mt-4 flex items-start gap-2 rounded-card border border-info/20 bg-info-bg p-3 text-sm text-info"
-          >
-            <Info className="mt-0.5 h-4 w-4 shrink-0" />
-            <p>
-              Sign-in is not live yet in this demo. Authentication and account
-              flow arrive in a later phase.
-            </p>
-          </div>
-        )}
 
         <div className="mt-6 flex items-center gap-2">
           <span className="h-px flex-1 bg-border" aria-hidden="true" />

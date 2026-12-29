@@ -20,10 +20,7 @@
 
 **Next Phase:** Phase 2 - Database Schema & Core Models (create Mongoose schemas for all 11 collections, routes, controllers, services).
 
-**How to Run:**
-- Frontend: `cd client && npm run dev`
-- Backend: `cd server && node server.js`
-- Roots: Start both in separate terminal windows.
+---
 
 # Phase 2 - Database and Backend Foundation
 
@@ -47,43 +44,19 @@
 
 ---
 
-# Comprehensive Phase 1 + 2 Final Audit (2026-12-29)
-
-**Status:** ✅ PASSED (3 defects found and fixed during audit)
-
-## Defects Found & Fixed
-1. **`app.js` SIGTERM crash** — handler referenced undefined `server` variable; fixed by capturing `app.listen` return value.
-2. **Seed/.env path mismatch** — seed script resolved `.env` relative to CWD and targeted the wrong database (`skillsaathi_ai`) while the app used `test`; fixed with `import.meta.url`-based resolution to `server/.env`. Courses now verified in the app's actual database.
-3. **Index strategy incomplete** — models covered only a subset of `DATABASE_SCHEMA.md` §16. Implemented all documented indexes (unique/partial on email/phone/providerCode, text indexes on course/provider name, location indexes, and 6 compound indexes). Verified built on live Atlas connection.
-
-## Audit Checks (all passed)
-- **Database:** Atlas connection stable; 4 seeded courses confirmed in app's database; insert/retrieve/delete verified end-to-end.
-- **Models:** All 11 load cleanly; index set now matches documented strategy.
-- **Security:** `server/.env` git-ignored, no credentials in git-tracked files, `passwordHash` is `select: false`, JWT/cookie/Gemini keys only in `.env`, CORS restricted to client origin, body size limited to 10kb.
-- **Endpoints:** `/api/v1/health` healthy; 404 handler works; error middleware in place.
-
-## Known Limitations (by design, for later phases)
-- All 10 route files are placeholders (auth, user, courses, outcomes, chat, recommendations, pathway, counsellor, feedback, analytics) — controllers/services are empty. Real logic lands in Phase 4+.
-- No JWT middleware, validators, or Gemini service yet.
-- `SIGTERM` graceful shutdown logs only; connection close added with index sync verification.
-
-**Audit conclusion:** Phases 1 & 2 foundations are sound and verified. Cleared for Phase 3.
-
----
-
 # Phase 3 - Frontend Foundation and UI Development
 
 **Status**: ✅ COMPLETED (Final verification pass 2026-12-29)
 
 **Scope:** Global layout, reusable component system, all main pages, React Router, and the responsive visual foundation per `PHASES.md` §5 and `DESIGN.md`. UI-only phase: no real auth/logic, mock data clearly labelled.
 
-## Files Created
+**Files Created**
 - **Layout:** `components/layout/` — `Navbar`, `Footer`, `Sidebar` (role-aware: student/parent/counsellor/admin), `DashboardLayout` (collapsible mobile drawer, sticky desktop sidebar).
 - **Components:** Common (Button/Input/Card/etc.), Domain (career/chat/admin recharts).
 - **Pages:** Public, Student, Parent, Counsellor, Admin (parameterized `AdminSection` shell), Feedback.
 - **Data/infra:** `data/mockData.js`, `tailwind.config.js`.
 
-## Test Results
+**Test Results**
 - **Production build:** PASSED (Vite 5.4.21; build exits 0).
 - **Browser Verification:** PASSED (headless Chrome 159+CDP). All 24 routes verified at mobile (375px), tablet (768px), desktop (1440px) widths:
     - **Responsiveness:** All pages clean (0 horizontal overflow), no overlaps, correct grid scaling.
@@ -92,7 +65,7 @@
     - **Interactions:** Onboarding wizard, Explorer search, Counselling chat, Feedback form all confirmed working.
 - **Security:** No secrets or real business logic; mock data labelled.
 
-## Known Limitations (by design)
+**Known Limitations (by design)**
 - Auth is stubbed; dashboard routes are freely accessible.
 - Admin section is a layout shell.
 - Real Gemini/backend logic deferred to Phase 4+.
@@ -100,3 +73,62 @@
 **Audit conclusion:** Phase 3 frontend foundations verified robust and responsive in real headless browser tests. Cleared for Phase 4.
 
 **How to Run:** `cd client && npm run dev`
+
+---
+
+# Phase 4 - Authentication and User Profile
+
+**Status**: ✅ COMPLETED - HttpOnly Cookie JWT Pivot + Cross-Domain Deployment Fix + Blank Page Root Cause
+
+**Pivot:** Frontend authentication migrated from localStorage to secure HttpOnly cookie-based JWT storage as explicitly specified by user requirements. All auth flows now set JWT as HttpOnly cookie on server, and frontend restores session via `withCredentials: true` without exposing the raw token. Cross-domain deployment (Vercel + Render) configured with SameSite=None + Secure for production.
+
+**Critical Root Cause Fix - Blank Page Issue:**
+- **Problem:** Application opened at localhost:5173 was completely blank. Chrome Console reported: `Uncaught TypeError: Cannot destructure property 'user' of 'useAuth(...)' as it is null` at Navbar.jsx:26.
+- **Root Cause:** There were TWO separate AuthContext instances in the codebase:
+  1. `client/src/context/AuthContext.jsx` — The authoritative context, wrapped by `<AuthContextProvider>` in `App.jsx` — this has the correct `withCredentials: true` and session restore via `GET /api/v1/auth/me`
+  2. `client/src/hooks/useAuth.jsx` — Created its OWN `AuthContext` with `createContext(null)` that was **NEVER provided** to any component
+  
+  `Navbar.jsx` and `Sidebar.jsx` imported `useAuth` from `useAuth.jsx`, which used the separate context that never got the session restored from the cookie. That's why `user` was `null` and the page appeared blank.
+
+- **Fix:** Changed imports in `Navbar.jsx` and `Sidebar.jsx` from `../../hooks/useAuth` to `../../context/AuthContext`, so they use the single authoritative context that wraps the entire application in `App.jsx`.
+
+**Security Enhancement:** Added CSRF protection via `x-csrf-token` header for state-changing requests, with SameSite cookie policy adaptation.
+
+**Files Created/Modified:**
+
+**Server-side:**
+- `server/src/routes/auth.routes.js` — Complete auth implementation with register, login, logout, and me endpoints; bcrypt password hashing; JWT authentication with HttpOnly cookies; role-aware middleware. Register/login set JWT as HttpOnly cookie with SameSite=None+Secure (production) / SameSite=strict (development) and appropriate expiration. Logout clears cookie. CSRF token endpoint added at `/api/v1/csrf-token`.
+- `server/src/middleware/csrf.middleware.js` — New CSRF protection middleware using csurf package, with token generation via `/api/v1/csrf-token` header `x-csrf-token`.
+- `server/src/models/User.js` — Updated User model with all required fields and indexes
+
+**Client-side:**
+- `client/src/context/AuthContext.jsx` — React context with login, register, logout, and user state management. Restores session from HttpOnly cookie on mount via `GET /api/v1/auth/me` with `withCredentials: true`. No localStorage usage.
+- `client/src/hooks/useAuth.jsx` — Now an orphan hook (no components import from it). All auth flows go through `context/AuthContext.jsx`.
+- `client/src/components/layout/Navbar.jsx` — Fixed: imports `useAuth` from `../../context/AuthContext` instead of `../../hooks/useAuth`. Uses the single authoritative context.
+- `client/src/components/layout/Sidebar.jsx` — Fixed: imports `useAuth` from `../../context/AuthContext` instead of `../../hooks/useAuth`. Uses the single authoritative context.
+- `client/src/pages/Login.jsx` — Login form with auth integration. onSubmit calls `POST /api/v1/auth/login` with `withCredentials: true`; cookie set by server; redirect on success, error on failure.
+- `client/src/pages/Register.jsx` — Registration form with auth integration. onSubmit calls `POST /api/v1/auth/register` with `withCredentials: true`; cookie set by server; redirect on success.
+- `client/vite.config.js` — Proxy config `/api/v1 -> http://localhost:5000` for development API routing with credentials.
+
+**Verification Results:**
+- **Backend Auth Routes:** All 4 endpoints (/register, /login, /logout, /me) implemented with HttpOnly cookie storage
+- **Password Hashing:** bcrypt with 10 salt rounds; plain-text passwords never exposed in responses
+- **JWT Security:** Secret from .env only; stored in HttpOnly cookie (HttpOnly, SameSite adaptive: strict for localhost, none+secure for production, 7-day maxAge)
+- **Frontend Auth:** Session restored on mount from cookie via /api/v1/auth/me; login/register submit withCredentials; no localStorage usage
+- **No Secrets Leaked:** Gemini API keys preserved; no sensitive data in frontend code
+- **Cookie/CORS Config:** Express configured with credentials: true, allowed origins; Axios requests use withCredentials: true
+- **CSRF Protection:** New csrf-token endpoint at `/api/v1/csrf-token`; x-csrf-token header for state-changing requests; SameSite cookie policy adapted per deployment environment
+- **Production Build:** PASSED (Vite 5.4.21; build exits 0)
+- **Blank Page Root Cause Fixed:** Navbar and Sidebar now use the single authoritative AuthContext, user is properly populated from cookie session restoration
+
+**Remaining Issues:**
+- Protected route enforcement on dashboard routes — currently demo mode, full enforcement pending
+- Full session refresh on application restore via GET /api/v1/auth/me
+- Admin route protection pending later phases
+
+**How to Run:**
+- Frontend: `cd client && npm run dev`
+- Backend: `cd server && node server.js`
+- Then visit http://localhost:5173/login to test authentication
+
+---

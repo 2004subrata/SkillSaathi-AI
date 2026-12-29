@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Info } from 'lucide-react';
+import { useNavigate, Link } from 'react-router-dom';
 import PageContainer from '../components/common/PageContainer';
 import Input from '@/components/ui/input';
 import Select from '@/components/ui/select';
 import Button from '@/components/ui/button';
 import Card from '@/components/ui/card';
+import { useAuth } from '../context/AuthContext';
 
 const ROLES = [
   { value: 'student', label: 'I am a student' },
@@ -13,15 +13,22 @@ const ROLES = [
   { value: 'counsellor', label: 'I am a counsellor' },
 ];
 
-/**
- * Register page (UI only — real account creation lands in a later phase).
- */
 export default function Register() {
-  const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState('');
+  const navigate = useNavigate();
+  const { register } = useAuth();
 
-  const onSubmit = (e) => {
+  const onSubmit = async (e) => {
     e.preventDefault();
-    setSubmitted(true);
+    const formData = new FormData(e.target);
+    const data = Object.fromEntries(formData.entries());
+
+    try {
+      await register(data);
+      navigate('/onboarding');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Registration failed');
+    }
   };
 
   return (
@@ -34,6 +41,12 @@ export default function Register() {
           </p>
         </div>
 
+        {error && (
+          <div className="mb-4 rounded border border-red-200 bg-red-50 p-2 text-sm text-red-600">
+            {error}
+          </div>
+        )}
+
         <form onSubmit={onSubmit} className="space-y-4">
           <Input
             type="text"
@@ -41,6 +54,7 @@ export default function Register() {
             label="Full name"
             placeholder="Your name"
             autoComplete="name"
+            required
           />
           <Input
             type="email"
@@ -48,6 +62,7 @@ export default function Register() {
             label="Email address"
             placeholder="you@example.com"
             autoComplete="email"
+            required
           />
           <Input
             type="tel"
@@ -63,40 +78,24 @@ export default function Register() {
               </Select.Item>
             ))}
           </Select>
-          <div>
-            <Input
-              type="password"
-              name="password"
-              label="Password"
-              placeholder="At least 8 characters"
-              autoComplete="new-password"
-              hint="Passwords are stored encrypted — never in plain text."
-            />
-          </div>
+          <Input
+            type="password"
+            name="password"
+            label="Password"
+            placeholder="At least 8 characters"
+            autoComplete="new-password"
+            required
+          />
           <label className="flex items-start gap-2.5 text-sm text-text-secondary">
             <input
               type="checkbox"
               required
               className="mt-0.5 h-4 w-4 rounded border-border text-primary-blue focus:ring-primary-blue/30"
             />
-            I agree to the terms of use and understand that profiles are
-            visible to the family members I invite.
+            I agree to the terms of use.
           </label>
           <Button type="submit" className="w-full">Create account</Button>
         </form>
-
-        {submitted && (
-          <div
-            role="status"
-            className="mt-4 flex items-start gap-2 rounded-card border border-info/20 bg-info-bg p-3 text-sm text-info"
-          >
-            <Info className="mt-0.5 h-4 w-4 shrink-0" />
-            <p>
-              Account creation is not live yet in this demo. Real registration
-              arrives in a later phase.
-            </p>
-          </div>
-        )}
 
         <div className="mt-6 text-center text-sm text-text-secondary">
           Already have an account?{' '}
