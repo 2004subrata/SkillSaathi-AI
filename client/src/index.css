@@ -1,0 +1,54 @@
+/* Tailwind CSS Directives */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Global CSS Variables matching DESIGN.md design tokens */
+:root {
+  --color-primary-navy: #17324D;
+  --color-primary-blue: #2457A6;
+  --color-secondary-teal: #0F766E;
+  --color-accent-amber: #F2A541;
+  --color-white: #FFFFFF;
+  --color-success: #10B981;
+  --color-warning: #F59E0B;
+  --color-error: #EF4441;
+  --color-info: #3B82F6;
+
+  --color-text-primary: #1E293B;
+  --color-text-secondary: #64748B;
+  --color-text-muted: #94A3B8;
+
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 20px;
+  --spacing-6: 24px;
+  --spacing-8: 32px;
+  --spacing-10: 40px;
+  --spacing-12: 48px;
+  --spacing-16: 64px;
+
+  --radius-btn: 10px;
+  --radius-input: 10px;
+  --radius-card: 14px;
+  --radius-modal: 16px;
+
+  --shadow-soft: 0 4px 16px rgba(23,50,77,0.06);
+
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-display: 'Poppins', sans-serif;
+
+  --font-hero-desktop: 48px;
+  --font-hero-mobile: 34px;
+  --font-page-desktop: 32px;
+  --font-page-mobile: 26px;
+  --font-section-desktop: 24px;
+  --font-section-mobile: 21px;
+  --font-card: 18px;
+  --font-card-mobile: 17px;
+  --font-body-large: 16px;
+  --font-body-large-mobile: 14px;
+  --font-caption: 12px;
+}
