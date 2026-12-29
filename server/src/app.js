@@ -1,10 +1,5 @@
 import 'dotenv/config'
-import express from 'express'
-import helmet from 'helmet'
-import cors from 'cors'
-import cookieParser from 'cookie-parser'
-import rateLimit from 'express-rate-limit'
-import mongoose from 'mongoose'
+import connectDB from './config/database.js'
 
 // Route imports
 import authRoutes from './routes/auth.routes.js'
@@ -17,6 +12,12 @@ import pathwayRoutes from './routes/pathway.routes.js'
 import counsellorRoutes from './routes/counsellor.routes.js'
 import feedbackRoutes from './routes/feedback.routes.js'
 import analyticsRoutes from './routes/analytics.routes.js'
+
+import helmet from 'helmet'
+import express from 'express'
+import cors from 'cors'
+import cookieParser from 'cookie-parser'
+import rateLimit from 'express-rate-limit'
 
 // Global error handling middleware
 import errorMiddleware from './middleware/error.middleware.js'
@@ -52,6 +53,9 @@ app.use(express.json({ limit: '10kb' }))
 app.use(express.urlencoded({ extended: true, limit: '10kb' }))
 app.use(cookieParser())
 
+// Initialize database connection
+connectDB()
+
 // Health check endpoint
 app.get('/api/v1/health', (req, res) => {
   res.json({ success: true, message: 'API is healthy', timestamp: new Date().toISOString() })
@@ -77,27 +81,10 @@ app.use('/api/v1/*', (req, res) => {
 // Global error handling middleware
 app.use(errorMiddleware)
 
-// Database connection with mongoose - simplified for Phase 1 testing
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb+srv://skillsaathi_user:skillsaathi_pass@cluster0.mongodb.net/skillsaathi_ai'
-
-// Only attempt MongoDB connection if not explicitly disabled
-if (!process.env.SKIP_MONGO_CONNECT) {
-  mongoose.connect(MONGODB_URI)
-    .then(() => {
-      console.log('✅ Connected to MongoDB Atlas')
-    })
-    .catch((err) => {
-      console.error('⚠️ MongoDB connection error:', err.message)
-      console.log('⚠️ MongoDB connection skipped for Phase 1 testing')
-    })
-} else {
-  console.log('⚠️ MongoDB connection skipped for Phase 1 testing')
-}
-
 // Server listen
 const PORT = process.env.PORT || 5000
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`🚀 SkillSaathi AI Backend running on port ${PORT}`)
   console.log(`📍 Health check: http://localhost:${PORT}/api/v1/health`)
 })
