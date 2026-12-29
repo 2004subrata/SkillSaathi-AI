@@ -1,140 +1,132 @@
-import { BrowserRouter as Router, Routes, Route, Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { AuthContextProvider } from './context/AuthContext'
-import { LanguageContextProvider } from './context/LanguageContext'
-import { ChatContextProvider } from './context/ChatContext'
-import { useAuth } from './hooks/useAuth'
-import { useLanguage } from './hooks/useLanguage'
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { AuthContextProvider } from './context/AuthContext';
+import { LanguageContextProvider } from './context/LanguageContext';
+import { ChatContextProvider } from './context/ChatContext';
+import PublicLayout from './components/layout/PublicLayout';
 
-// Public routes (no authentication required)
-const PublicRoutes = () => {
-  return (
-    <Router>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route path="/onboarding" element={<OnboardingPage />} />
-      </Routes>
-    </Router>
-  )
-}
+// Public pages
+import Home from './pages/Home';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import Onboarding from './pages/Onboarding';
+import About from './pages/About';
+import NotFound from './pages/NotFound';
+import CareerExplorer from './pages/career/CareerExplorer';
+import CareerPathway from './pages/career/CareerPathway';
 
-// Protected routes (require authentication)
-const ProtectedRoutes = ({children}) => {
-  const { user, status, role } = useAuth()
+// Dashboard / feature pages (each carries its own role-aware shell)
+import StudentDashboard from './pages/student/StudentDashboard';
+import Recommendations from './pages/student/Recommendations';
+import Profile from './pages/student/Profile';
+import ParentDashboard from './pages/parent/ParentDashboard';
+import CounsellorSupport from './pages/parent/CounsellorSupport';
+import CounsellingPage from './pages/counselling/CounsellingPage';
+import Feedback from './pages/feedback/Feedback';
+import CounsellorDashboard from './pages/counsellor/CounsellorDashboard';
+import CounsellorRequests from './pages/counsellor/CounsellorRequests';
+import AdminDashboard from './pages/admin/AdminDashboard';
+import AdminSection from './pages/admin/AdminSection';
 
-  if (!user) {
-    return <LoginPage />
-  }
+/**
+ * Phase 3 routing (PHASES.md §5.D).
+ * - PublicLayout wraps the marketing/auth pages (navbar + footer).
+ * - Dashboard routes render freely in this demo build: authentication is a
+ *   later phase, so role workspaces are reachable for preview. Each page
+ *   carries its own DashboardLayout (role sidebar + navbar) and clearly
+ *   labels any demo data.
+ * - Unknown paths fall through to the not-found page.
+ */
+const App = () => (
+  <AuthContextProvider>
+    <LanguageContextProvider>
+      <ChatContextProvider>
+        <BrowserRouter>
+          <Routes>
+            {/* Public site shell */}
+            <Route element={<PublicLayout />}>
+              <Route path="/" element={<Home />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/onboarding" element={<Onboarding />} />
+              <Route path="/career-explorer" element={<CareerExplorer />} />
+              <Route path="/career-pathway" element={<CareerPathway />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
 
-  // Role-specific routing
-  const roleRoutes = {
-    student: '/student/dashboard',
-    parent: '/parent/dashboard',
-    counsellor: '/counsellor/dashboard',
-    admin: '/admin/dashboard',
-  }
+            {/* Role dashboards (preview — auth arrives in a later phase) */}
+            <Route path="/student/dashboard" element={<StudentDashboard />} />
+            <Route path="/student/recommendations" element={<Recommendations />} />
+            <Route path="/student/profile" element={<Profile />} />
+            <Route path="/parent/dashboard" element={<ParentDashboard />} />
+            <Route
+              path="/parent/counsellor-support"
+              element={<CounsellorSupport />}
+            />
+            <Route path="/counselling" element={<CounsellingPage />} />
+            <Route path="/feedback" element={<Feedback />} />
+            <Route path="/counsellor/dashboard" element={<CounsellorDashboard />} />
+            <Route path="/counsellor/requests" element={<CounsellorRequests />} />
+            <Route path="/admin/dashboard" element={<AdminDashboard />} />
+            <Route
+              path="/admin/users"
+              element={
+                <AdminSection
+                  section="User management"
+                  subtitle="Manage students, parents, counsellors, and admins."
+                />
+              }
+            />
+            <Route
+              path="/admin/courses"
+              element={
+                <AdminSection
+                  section="Course catalogue"
+                  subtitle="Curate and verify the courses shown in the explorer."
+                />
+              }
+            />
+            <Route
+              path="/admin/providers"
+              element={
+                <AdminSection
+                  section="Training providers"
+                  subtitle="Onboard and verify partner institutes."
+                />
+              }
+            />
+            <Route
+              path="/admin/outcomes"
+              element={
+                <AdminSection
+                  section="Career outcomes"
+                  subtitle="Track learner-reported salaries and placements."
+                />
+              }
+            />
+            <Route
+              path="/admin/requests"
+              element={
+                <AdminSection
+                  section="Counselling requests"
+                  subtitle="Assign open requests to verified counsellors."
+                />
+              }
+            />
+            <Route
+              path="/admin/analytics"
+              element={
+                <AdminSection
+                  section="Analytics"
+                  subtitle="Platform-wide engagement and concern trends."
+                />
+              }
+            />
+          </Routes>
+        </BrowserRouter>
+      </ChatContextProvider>
+    </LanguageContextProvider>
+  </AuthContextProvider>
+);
 
-  const defaultRoute = roleRoutes[role] || '/student/dashboard'
-
-  return (
-    <Router>
-      <Routes>
-        <Route path="/student/dashboard" element={children} />
-        <Route path="/parent/dashboard" element={children} />
-        <Route path="/counsellor/dashboard" element={children} />
-        <Route path="/admin/dashboard" element={children} />
-        <Route path="/career-explorer" element={<CareerExplorerPage />} />
-        <Route path="/counselling" element={<CounsellingPage />} />
-        <Route path="/feedback" element={<FeedbackPage />} />
-        <Route path="/family/:conversationId" element={<FamilyConversationPage />} />
-      </Routes>
-    </Router>
-  )
-}
-
-// Role-specific routing
-const RoleRoutes = ({children, role}) => {
-  const rolePathMap = {
-    student: '/student',
-    parent: '/parent',
-    counsellor: '/counsellor',
-    admin: '/admin',
-  }
-
-  const path = rolePathMap[role] || '/student'
-
-  return (
-    <Router>
-      <Routes>
-        <Route path={path} element={children} />
-      </Routes>
-    </Router>
-  )
-}
-
-const HomePage = () => {
-  return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-      <div className="text-center py-20">
-        <h1 className="text-4xl md:text-5xl font-bold text-primary-navy mb-4">
-          SkillSaathi AI
-        </h1>
-        <p className="text-lg text-text-gray mb-8">
-          Your Skills. Your Future. Your Family's Confidence.
-        </p>
-        <div className="space-y-3">
-          <Link to="/login" className="inline-block px-6 py-3 bg-primary-blue text-white rounded btn hover:bg-primary-blue/90 transition-colors">
-            Log In
-          </Link>
-          <Link to="/register" className="inline-block px-6 py-3 bg-white text-primary-navy rounded btn border-2 border-primary-blue hover:bg-primary-blue/10 transition-colors">
-            Sign Up
-          </Link>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-const LoginPage = () => {
-  return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <div className="max-w-md w-full space-y-6 bg-white rounded card p-8 shadow soft">
-        <h2 className="text-2xl font-bold text-primary-navy">Log In</h2>
-        {/* Login form will be added in Phase 3-5 */}
-        <p className="text-sm text-text-gray">
-          Please log in to continue with SkillSaathi AI.
-        </p>
-      </div>
-    </div>
-  )
-}
-
-const RegisterPage = () => {
-  return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <div className="max-w-md w-full space-y-6 bg-white rounded card p-8 shadow soft">
-        <h2 className="text-2xl font-bold text-primary-navy">Sign Up</h2>
-        {/* Registration form will be added in Phase 3-5 */}
-        <p className="text-sm text-text-gray">
-          Create an account to access SkillSaathi AI features.
-        </p>
-      </div>
-    </div>
-  )
-}
-
-// Root App component
-const App = () => {
-  return (
-    <AuthContextProvider>
-      <LanguageContextProvider>
-        <ChatContextProvider>
-          <PublicRoutes />
-        </ChatContextProvider>
-      </LanguageContextProvider>
-    </AuthContextProvider>
-  )
-}
-
-export default App
+export default App;
